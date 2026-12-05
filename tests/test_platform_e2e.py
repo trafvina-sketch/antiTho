@@ -141,7 +141,8 @@ async def test_go_net_daemon_live_auth_forwarding_and_kill_switch() -> None:
 
 
 def test_core_daemon_rest_rbac_mcp_ai_sync_and_patched_kernel(tmp_path: Path) -> None:
-    cfg = AppConfig(data_dir=tmp_path / "data", net_daemon_port=_free_port())
+    # Use default_chromium_exe="" to match clean CI environments where no local Chrome is pre-installed
+    cfg = AppConfig(data_dir=tmp_path / "data", net_daemon_port=_free_port(), default_chromium_exe="")
     app = create_app(cfg, auto_start_net_daemon=False)
 
     with TestClient(app) as tc:

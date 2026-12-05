@@ -181,12 +181,16 @@ class MCPDispatcher:
         if name == "profiles_create":
             require_permission(user, "profiles:write")
             from engine.fingerprint_corpus import compose_fingerprint
-            kernel = self.ctx.kernels.resolve_kernel("default")
+            try:
+                kernel = self.ctx.kernels.resolve_kernel("default")
+                chrome_ver = kernel.get("version", "158.0.8127.88")
+            except Exception:
+                chrome_ver = "158.0.8127.88"
             fp = compose_fingerprint(
                 seed_name=args["name"],
                 os_family=args.get("os_family", "windows"),
                 country=args.get("country", "US"),
-                chrome_full_version=kernel.get("version", "158.0.8127.88"),
+                chrome_full_version=chrome_ver,
             )
             prof = self.ctx.db.create_profile(ws, {
                 "name": args["name"],
