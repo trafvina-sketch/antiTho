@@ -1,0 +1,34 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Sensitive local runtime data, keys, encrypted DBs & browser profiles
+data/
+*.key
+.master.key
+*.db
+*.db-wal
+*.db-shm
+*.adenc
+.env
+.env.*
+
+# Compiled binaries & build artifacts
+net-daemon/netdaemon
+net-daemon/netdaemon.exe
+dist/
+build/
+*.zip
+*.log
+
+# OS & IDE junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

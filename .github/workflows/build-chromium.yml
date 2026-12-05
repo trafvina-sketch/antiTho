@@ -1,0 +1,84 @@
+name: Build Custom Patched Chromium C++ Kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      chromium_version:
+        description: "Chromium release tag (e.g. 158.0.8127.88)"
+        required: true
+        default: "158.0.8127.88"
+      target_os:
+        description: "Target OS build"
+        required: true
+        type: choice
+        options:
+          - win64
+          - linux64
+        default: "win64"
+
+jobs:
+  build-patched-chromium:
+    # Requires a large self-hosted runner or GitHub Larger Runner (32-64GB RAM, >=250GB NVMe)
+    runs-on: ${{ inputs.target_os == 'win64' && 'self-hosted-windows-large' || 'self-hosted-linux-large' }}
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup depot_tools
+        shell: bash
+        run: |
+          if [ ! -d "$HOME/depot_tools" ]; then
+            git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$HOME/depot_tools"
+          fi
+          echo "$HOME/depot_tools" >> "$GITHUB_PATH"
+
+      - name: Shallow fetch Chromium ${{ inputs.chromium_version }}
+        shell: bash
+        run: |
+          mkdir -p chromium_build && cd chromium_build
+          if [ ! -d "src" ]; then
+            fetch --nohooks --no-history chromium
+          fi
+          cd src
+          git fetch origin tag "${{ inputs.chromium_version }}" --depth=1
+          git checkout -f "tags/${{ inputs.chromium_version }}"
+          gclient sync -D --no-history --shallow
+
+      - name: Apply AI-AntiDetect C++ Patches
+        shell: bash
+        run: |
+          python3 chromium-ci/scripts/apply_patches.py \
+            --chromium-src "$PWD/chromium_build/src" \
+            --patches-dir "$PWD/chromium-ci/patches"
+
+      - name: Generate GN build files
+        shell: bash
+        run: |
+          cd chromium_build/src
+          mkdir -p out/Release
+          cp "../../chromium-ci/args.gn.${{ inputs.target_os }}" out/Release/args.gn
+          gn gen out/Release
+
+      - name: Compile Chromium (autoninja)
+        shell: bash
+        run: |
+          cd chromium_build/src
+          autoninja -C out/Release chrome
+
+      - name: Package Patched Kernel with ad_patch_manifest.json
+        shell: bash
+        run: |
+          python3 chromium-ci/scripts/package_kernel.py \
+            --build-dir "$PWD/chromium_build/src/out/Release" \
+            --version "${{ inputs.chromium_version }}" \
+            --platform "${{ inputs.target_os }}" \
+            --output-zip "$PWD/dist/ad-chromium-${{ inputs.chromium_version }}-${{ inputs.target_os }}.zip"
+
+      - name: Upload Kernel Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ad-chromium-${{ inputs.chromium_version }}-${{ inputs.target_os }}
+          path: dist/ad-chromium-${{ inputs.chromium_version }}-${{ inputs.target_os }}.zip
+          retention-days: 30

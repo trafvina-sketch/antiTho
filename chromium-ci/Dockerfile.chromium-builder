@@ -1,0 +1,25 @@
+# Cloud Builder Image for Custom-Patched Chromium C++ (Run on 32-64GB RAM / 250GB+ NVMe Cloud VM or Runpod)
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV DEPOT_TOOLS_DIR=/opt/depot_tools
+ENV PATH="${DEPOT_TOOLS_DIR}:${PATH}"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git curl wget ca-certificates python3 python3-pip lsb-release sudo \
+    ninja-build pkg-config ccache sccache zip unzip xz-utils \
+    libnss3-dev libgtk-3-dev libasound2t64 libcups2-dev libdrm-dev \
+    libgbm-dev libpango1.0-dev libxcomposite-dev libxdamage-dev \
+    libxfixes-dev libxrandr-dev libxkbcommon-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "${DEPOT_TOOLS_DIR}"
+
+WORKDIR /workspace
+COPY . /workspace/chromium-ci
+
+# Usage:
+# docker build -f Dockerfile.chromium-builder -t ad-chromium-builder .
+# docker run --rm -v /mnt/nvme/chromium:/chromium ad-chromium-builder \
+#   bash -c "cd /chromium && fetch --nohooks --no-history chromium && cd src && git checkout tags/158.0.8127.88 && gclient sync -D && python3 /workspace/chromium-ci/scripts/apply_patches.py --chromium-src /chromium/src && gn gen out/Release --args=\"\$(cat /workspace/chromium-ci/args.gn.linux64)\" && autoninja -C out/Release chrome"
+CMD ["bash"]

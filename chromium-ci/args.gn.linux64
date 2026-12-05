@@ -1,0 +1,17 @@
+# Production GN arguments for Patched Chromium (Linux x64)
+is_official_build = true
+is_debug = false
+is_component_build = false
+target_cpu = "x64"
+
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+enable_widevine = true
+
+symbol_level = 0
+blink_symbol_level = 0
+v8_symbol_level = 0
+enable_nacl = false
+chrome_pgo_phase = 0
+use_thin_lto = false
+treat_warnings_as_errors = false
